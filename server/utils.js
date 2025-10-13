@@ -1,5 +1,3 @@
-import { ROOM_CODE_ALPHABET, DEFAULT_ROOM_CODE_LENGTH } from './constants.js';
-
 /**
  * Generate a random room code
  * @param {number} length - Length of the code (default: 6)

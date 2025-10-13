@@ -61,9 +61,13 @@ export default function PlayerBuzzer() {
           (ack) => {
             if (!ack?.ok) {
               setJoined(false);
-              setJoinError(
-                'Reconnection failed: ' + (ack?.error || 'Unknown error')
-              );
+              const errorMessages = {
+                ROOM_NOT_FOUND: 'Room not found',
+                SESSION_ENDED: 'Quiz session has ended',
+                SESSION_FULL: 'Quiz is full'
+              };
+              const errorMsg = errorMessages[ack?.error] || ack?.error || 'Unknown error';
+              setJoinError('Reconnection failed: ' + errorMsg);
             }
           }
         );
@@ -87,7 +91,15 @@ export default function PlayerBuzzer() {
         localStorage.setItem('dh_name', nm);
         setJoined(true);
       } else {
-        setJoinError(ack?.error || 'Join failed');
+        const errorMessages = {
+          ROOM_NOT_FOUND: 'Room not found. Check the room code.',
+          SESSION_ENDED: 'This quiz session has ended.',
+          INVALID_NAME: 'Please enter a valid name (2-20 characters).',
+          NAME_TAKEN: 'This name is already taken. Please choose another.',
+          SESSION_FULL: 'Sorry, this quiz is full. Maximum players reached.'
+        };
+        const errorMsg = errorMessages[ack?.error] || ack?.error || 'Join failed';
+        setJoinError(errorMsg);
       }
     });
   };

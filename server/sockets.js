@@ -1,6 +1,7 @@
 import { genCode, nowMs } from './utils.js';
 import { randomUUID } from 'crypto';
 import { createSessionDoc, endSession, incrementScore, listQuestionPool, upsertPlayer, writeRoundSummary } from './firestore.js';
+import { MAX_PLAYERS } from './constants.js';
 
 // Runtime store
 const sessions = new Map();
@@ -74,6 +75,13 @@ export function attachSocketHandlers(io) {
       const s = sessions.get(roomCode);
       if (!s) return ack?.({ ok: false, error: 'ROOM_NOT_FOUND' });
       if (s.status !== 'active') return ack?.({ ok: false, error: 'SESSION_ENDED' });
+      
+      // Check if player limit is reached (excluding rejoining players)
+      const isRejoiningPlayer = s.players.has(playerId);
+      if (!isRejoiningPlayer && s.players.size >= MAX_PLAYERS) {
+        return ack?.({ ok: false, error: 'SESSION_FULL' });
+      }
+      
       const nm = String(name || '').trim();
       if (!/^[A-Za-z0-9 ]{2,20}$/.test(nm)) return ack?.({ ok: false, error: 'INVALID_NAME' });
       // name uniqueness

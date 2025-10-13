@@ -141,55 +141,119 @@ export default function PlayerBuzzer() {
         <h1 className="dh-gradient-header mb-6 rounded-lg px-4 py-3 text-2xl">Player Buzzer</h1>
 
         {!joined ? (
-          <form onSubmit={attemptJoin} className="dh-card space-y-4 p-5">
+          <form onSubmit={attemptJoin} className="dh-card space-y-4 p-6">
+            <div className="text-center mb-4">
+              <h2 className="text-lg font-display text-white/90">Join the Quiz</h2>
+              <p className="text-sm text-white/60 mt-1">Enter your room code and name to participate</p>
+            </div>
+            
             <div>
-              <label className="mb-1 block text-sm text-white/80">Room Code</label>
+              <label className="mb-2 block text-sm font-semibold text-white/80">Room Code</label>
               <input
                 value={roomCode}
                 onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                className="w-full rounded-md border border-white/10 bg-black/40 px-3 py-2 font-mono uppercase outline-none focus:border-dh-primary"
+                className="w-full rounded-md border border-white/20 bg-black/50 px-4 py-3 font-mono text-lg uppercase outline-none transition-all focus:border-dh-primary focus:bg-black/60 focus:ring-2 focus:ring-dh-primary/20"
                 placeholder="ABC123"
                 maxLength={6}
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm text-white/80">Your Name</label>
+              <label className="mb-2 block text-sm font-semibold text-white/80">Your Name</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-md border border-white/10 bg-black/40 px-3 py-2 outline-none focus:border-dh-primary"
-                placeholder="Player"
+                className="w-full rounded-md border border-white/20 bg-black/50 px-4 py-3 outline-none transition-all focus:border-dh-primary focus:bg-black/60 focus:ring-2 focus:ring-dh-primary/20"
+                placeholder="Enter your name"
                 maxLength={20}
               />
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-white/60">{connected ? 'Connected' : error ? 'Socket error' : 'Connecting…'}</span>
-              <NeonButton type="submit">Join</NeonButton>
+            
+            {joinError && (
+              <div className="rounded-lg bg-red-500/10 border border-red-500/20 p-3">
+                <p className="text-sm text-red-400 flex items-center">
+                  <span className="mr-2">❌</span>
+                  {joinError}
+                </p>
+              </div>
+            )}
+            
+            <div className="flex items-center justify-between pt-2">
+              <div className="flex items-center space-x-2">
+                <div className={`w-2 h-2 rounded-full ${connected ? 'bg-green-400' : error ? 'bg-red-400' : 'bg-yellow-400'}`}></div>
+                <span className="text-xs text-white/60">
+                  {connected ? 'Connected' : error ? 'Connection error' : 'Connecting…'}
+                </span>
+              </div>
+              <NeonButton 
+                type="submit" 
+                disabled={!connected || !roomCode.trim() || !name.trim()}
+                size="lg"
+              >
+                Join Game
+              </NeonButton>
             </div>
-            {joinError && <p className="text-sm text-red-400">{joinError}</p>}
           </form>
         ) : (
           <div className="space-y-6">
-            <div className="dh-card p-6 text-center">
-              <p className="mb-4 text-white/80">Room {roomCode}</p>
-              <NeonButton
-                onClick={sendBuzz}
-                disabled={!canBuzz}
-                className={`mx-auto block h-28 w-28 rounded-full text-xl ${canBuzz ? '' : 'opacity-60'} `}
-              >
-                BUZZ
-              </NeonButton>
-              <p className="mt-3 text-sm text-white/70">One buzz per round. No lock queue.</p>
+            {/* Room Status */}
+            <div className="dh-card p-4 text-center">
+              <div className="flex items-center justify-center space-x-2 mb-2">
+                <span className="text-2xl">🎮</span>
+                <h2 className="font-display text-xl text-white/90">Room {roomCode}</h2>
+              </div>
+              <p className="text-sm text-white/60">Ready to buzz when question appears</p>
             </div>
+
+            {/* Main Buzzer */}
+            <div className="dh-card p-8 text-center">
+              <div className="relative">
+                <NeonButton
+                  onClick={sendBuzz}
+                  disabled={!canBuzz}
+                  className={`mx-auto block h-32 w-32 rounded-full text-2xl font-bold transition-all duration-300 ${
+                    canBuzz 
+                      ? 'bg-gradient-to-br from-dh-primary to-dh-secondary hover:scale-105 active:scale-95 animate-pulse' 
+                      : 'bg-gray-600/50 cursor-not-allowed opacity-50'
+                  }`}
+                >
+                  {canBuzz ? '🔥 BUZZ' : '⏳'}
+                </NeonButton>
+                {canBuzz && (
+                  <div className="absolute -inset-4 rounded-full bg-gradient-to-r from-dh-primary/20 to-dh-secondary/20 blur-xl"></div>
+                )}
+              </div>
+              <div className="mt-6 space-y-2">
+                <p className="text-sm text-white/70">
+                  {canBuzz ? 'Tap to buzz in!' : 'Wait for the next question'}
+                </p>
+                <p className="text-xs text-white/50">One buzz per round • No lock queue</p>
+              </div>
+            </div>
+
+            {/* Buzz Result */}
             {buzzInfo && (
-              <div className="dh-card p-4 text-center">
+              <div className="dh-card p-6 text-center">
                 {buzzInfo.rejected ? (
-                  <p className="text-white/80">Buzz rejected: {buzzInfo.reason}</p>
+                  <div className="space-y-2">
+                    <div className="text-3xl">❌</div>
+                    <h3 className="text-lg font-semibold text-red-400">Buzz Rejected</h3>
+                    <p className="text-white/70">{buzzInfo.reason}</p>
+                  </div>
                 ) : (
-                  <p className="text-white/90">
-                    You buzzed <span className="text-dh-secondary">#{buzzInfo.order}</span> at{' '}
-                    <span className="font-mono text-dh-primary">{msToClock(buzzInfo.deltaMs)}</span>
-                  </p>
+                  <div className="space-y-2">
+                    <div className="text-3xl">🎯</div>
+                    <h3 className="text-lg font-semibold text-green-400">Buzz Registered!</h3>
+                    <div className="flex items-center justify-center space-x-4 mt-4">
+                      <div className="text-center">
+                        <p className="text-xs text-white/60 uppercase tracking-wide">Position</p>
+                        <p className="text-2xl font-bold text-dh-secondary">#{buzzInfo.order}</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xs text-white/60 uppercase tracking-wide">Time</p>
+                        <p className="text-xl font-mono text-dh-primary">{msToClock(buzzInfo.deltaMs)}</p>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
             )}

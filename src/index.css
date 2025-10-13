@@ -29,3 +29,28 @@ body {
 .neon {
   box-shadow: 0 0 10px rgba(255, 87, 34, 0.7), 0 0 20px rgba(255, 167, 38, 0.35);
 }
+
+.neon:hover {
+  box-shadow: 0 0 15px rgba(255, 87, 34, 0.8), 0 0 30px rgba(255, 167, 38, 0.4);
+}
+
+/* Mobile optimizations */
+@media (max-width: 640px) {
+  .dh-gradient-header {
+    @apply text-xl px-4 py-3;
+  }
+  
+  .dh-card {
+    @apply mx-2;
+  }
+}
+
+/* Smooth transitions for better UX */
+* {
+  @apply transition-colors duration-200;
+}
+
+/* Better focus states for accessibility */
+input:focus, button:focus {
+  @apply ring-2 ring-dh-primary/50 ring-offset-2 ring-offset-dh-bg;
+}

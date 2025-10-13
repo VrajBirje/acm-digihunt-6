@@ -9,8 +9,51 @@ import { importRouter } from './import.js';
 import { initFirebase } from './firestore.js';
 
 const app = express();
-const origins = (process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : ['http://localhost:5173']).map((o) => o.trim());
-const corsOptions = { origin: origins, credentials: true };
+
+// More flexible CORS configuration for development and production
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:3000',
+  'http://localhost:4173', // Vite preview
+  'https://acm-digihunt-6.onrender.com',
+  // Common Netlify domains
+  /^https:\/\/.*\.netlify\.app$/,
+  /^https:\/\/.*\.netlify\.com$/,
+  // Common Vercel domains  
+  /^https:\/\/.*\.vercel\.app$/,
+  // Add your deployed frontend domains here
+  ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(o => o.trim()) : [])
+];
+
+const corsOptions = { 
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, etc.)
+    if (!origin) return callback(null, true);
+    
+    // Check string origins
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    
+    // Check regex origins (for dynamic domains like Netlify/Vercel)
+    const isAllowed = allowedOrigins.some(allowedOrigin => {
+      if (allowedOrigin instanceof RegExp) {
+        return allowedOrigin.test(origin);
+      }
+      return allowedOrigin === origin;
+    });
+    
+    if (isAllowed) {
+      callback(null, true);
+    } else {
+      console.warn('[cors] Blocked origin:', origin);
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true 
+};
+
 app.use(cors(corsOptions));
 app.use(express.json());
 
@@ -23,7 +66,11 @@ console.log('[server] Import router registered at /api');
 
 const server = http.createServer(app);
 const io = new SocketIOServer(server, {
-  cors: { origin: origins, credentials: true, methods: ['GET', 'POST'] },
+  cors: { 
+    origin: allowedOrigins,
+    credentials: true, 
+    methods: ['GET', 'POST'] 
+  },
   path: '/socket.io',
   transports: ['polling', 'websocket'],
   allowEIO3: true,

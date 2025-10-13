@@ -17,9 +17,9 @@ export default function Navbar({ roomCode }) {
           </div>
         ) : (
           <nav className="flex items-center gap-4 text-sm text-white/80">
-            <Link to="/play" className="hover:text-white">Play</Link>
-            <Link to="/admin" className="hover:text-white">Admin</Link>
-            <Link to="/scoreboard" className="hover:text-white">Scoreboard</Link>
+            <Link to="/play" className="hover:text-white">🎮 Play</Link>
+            <Link to="/admin" className="hover:text-white">⚙️ Admin</Link>
+            <Link to="/scoreboard" className="hover:text-white">🏆 Scoreboard</Link>
           </nav>
         )}
       </div>

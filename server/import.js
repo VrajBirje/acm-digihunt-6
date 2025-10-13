@@ -6,6 +6,54 @@ import { db } from './firestore.js';
 const upload = multer({ storage: multer.memoryStorage() });
 export const importRouter = express.Router();
 
+// GET /api/quizzes - Get all existing quiz IDs with metadata
+importRouter.get('/quizzes', async (req, res) => {
+  try {
+    const quizzesRef = db().collection('quizzes');
+    const snapshot = await quizzesRef.get();
+    
+    const quizzes = [];
+    
+    for (const doc of snapshot.docs) {
+      const quizId = doc.id;
+      
+      // Get question count for this quiz
+      const questionsSnapshot = await doc.ref.collection('questions').get();
+      const questionCount = questionsSnapshot.size;
+      
+      // Get quiz metadata if it exists
+      const quizData = doc.data();
+      
+      quizzes.push({
+        id: quizId,
+        questionCount,
+        createdAt: quizData.createdAt?.toDate?.() || null,
+        lastUsed: quizData.lastUsed?.toDate?.() || null,
+        description: quizData.description || null,
+        ...quizData
+      });
+    }
+    
+    // Sort by most recently used, then by creation date, then alphabetically
+    quizzes.sort((a, b) => {
+      if (a.lastUsed && b.lastUsed) {
+        return new Date(b.lastUsed) - new Date(a.lastUsed);
+      }
+      if (a.lastUsed && !b.lastUsed) return -1;
+      if (!a.lastUsed && b.lastUsed) return 1;
+      if (a.createdAt && b.createdAt) {
+        return new Date(b.createdAt) - new Date(a.createdAt);
+      }
+      return a.id.localeCompare(b.id);
+    });
+    
+    res.json({ ok: true, quizzes });
+  } catch (e) {
+    console.error('[import] Error fetching quizzes:', e);
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
 // GET /api/quizzes/:quizId/questions
 importRouter.get('/quizzes/:quizId/questions', async (req, res) => {
   try {
@@ -20,6 +68,13 @@ importRouter.get('/quizzes/:quizId/questions', async (req, res) => {
         ...doc.data()
       });
     });
+    
+    // Update lastUsed timestamp when questions are fetched (indicates quiz usage)
+    if (questions.length > 0) {
+      const quizRef = db().collection('quizzes').doc(quizId);
+      await quizRef.set({ lastUsed: new Date() }, { merge: true });
+    }
+    
     res.json({ ok: true, questions });
   } catch (e) {
     console.error('[import] Error fetching questions:', e);
@@ -63,7 +118,23 @@ importRouter.post('/quizzes/:quizId/import', upload.single('file'), async (req, 
       };
       
       await ref.set(questionData, { merge: true });
-      created++;    }
+      created++;
+    }
+    
+    // Update quiz metadata after importing questions
+    if (created > 0) {
+      const quizRef = db().collection('quizzes').doc(quizId);
+      const quizDoc = await quizRef.get();
+      const now = new Date();
+      
+      const quizMetadata = {
+        lastUsed: now,
+        ...(quizDoc.exists ? {} : { createdAt: now })
+      };
+      
+      await quizRef.set(quizMetadata, { merge: true });
+    }
+    
     res.json({ ok: true, created, skipped });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });

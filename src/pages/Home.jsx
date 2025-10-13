@@ -39,14 +39,6 @@ export default function Home() {
           >
             🎮 Join Game
           </NeonButton>
-          <NeonButton 
-            onClick={() => nav('/admin')} 
-            variant="secondary"
-            size="lg"
-            className="text-xl px-8 py-4"
-          >
-            ⚙️ Admin Panel
-          </NeonButton>
         </div>
 
         {/* Board Viewer */}

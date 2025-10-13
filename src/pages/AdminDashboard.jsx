@@ -30,6 +30,9 @@ export default function AdminDashboard() {
   const [availableQuestions, setAvailableQuestions] = useState([]);
   const [showQuestionSelector, setShowQuestionSelector] = useState(false);
   const [selectedQuestionId, setSelectedQuestionId] = useState(null);
+  const [existingQuizzes, setExistingQuizzes] = useState([]);
+  const [showQuizSelector, setShowQuizSelector] = useState(false);
+  const [loadingQuizzes, setLoadingQuizzes] = useState(false);
 
   useEffect(() => {
     if (!socket) return;
@@ -237,6 +240,45 @@ export default function AdminDashboard() {
       loadQuestions();
     }
   }, [quizId, user]);
+
+  const fetchExistingQuizzes = async () => {
+    setLoadingQuizzes(true);
+    try {
+      const api = import.meta.env.VITE_API_BASE;
+      const res = await fetch(`${api}/api/quizzes`);
+      if (res.ok) {
+        const data = await res.json();
+        setExistingQuizzes(data.quizzes || []);
+        setShowQuizSelector(true);
+      } else {
+        alert('Failed to fetch existing quizzes.');
+      }
+    } catch (error) {
+      alert('Error connecting to server. Please check your connection.');
+    } finally {
+      setLoadingQuizzes(false);
+    }
+  };
+
+  const selectQuiz = (selectedQuizId) => {
+    setQuizId(selectedQuizId);
+    localStorage.setItem('dh_current_quiz', selectedQuizId);
+    setShowQuizSelector(false);
+    
+    // Auto-load questions for the selected quiz
+    setTimeout(async () => {
+      try {
+        const api = import.meta.env.VITE_API_BASE;
+        const res = await fetch(`${api}/api/quizzes/${selectedQuizId}/questions`);
+        if (res.ok) {
+          const data = await res.json();
+          setAvailableQuestions(data.questions || []);
+        }
+      } catch (error) {
+        // Handle error silently
+      }
+    }, 500);
+  };
 
   const fetchAvailableQuestions = async () => {
     if (!quizId) {
@@ -454,18 +496,31 @@ export default function AdminDashboard() {
                 <p className="font-mono text-xl">{roomCode || '—'}</p>
               </div>
               <div className="space-y-2">
-                <NeonButton 
-                  onClick={() => {
-                    const newQuizId = prompt('Enter Quiz ID:', quizId);
-                    if (newQuizId) {
-                      setQuizId(newQuizId);
-                      localStorage.setItem('dh_current_quiz', newQuizId);
-                    }
-                  }}
-                >
-                  Set Quiz ID
+                <div className="flex gap-2">
+                  <NeonButton 
+                    onClick={fetchExistingQuizzes}
+                    disabled={loadingQuizzes}
+                    size="sm"
+                    variant="secondary"
+                  >
+                    {loadingQuizzes ? 'Loading...' : '📋 Browse Quizzes'}
+                  </NeonButton>
+                  <NeonButton 
+                    onClick={() => {
+                      const newQuizId = prompt('Enter Quiz ID:', quizId);
+                      if (newQuizId) {
+                        setQuizId(newQuizId);
+                        localStorage.setItem('dh_current_quiz', newQuizId);
+                      }
+                    }}
+                    size="sm"
+                  >
+                    ✏️ Manual Entry
+                  </NeonButton>
+                </div>
+                <NeonButton onClick={createSession} className="w-full">
+                  🎮 Create Session
                 </NeonButton>
-                <NeonButton onClick={createSession}>Create Session</NeonButton>
               </div>
             </div>
           </div>
@@ -780,6 +835,81 @@ export default function AdminDashboard() {
                   variant="secondary"
                 >
                   Close
+                </NeonButton>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Quiz Selector Modal */}
+        {showQuizSelector && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm">
+            <div className="dh-card mx-4 w-full max-w-2xl max-h-[80vh] overflow-auto p-6">
+              <div className="mb-6 text-center">
+                <h2 className="dh-gradient-header mb-2 text-xl inline-block px-4 py-2 rounded-lg">
+                  📋 Select Existing Quiz
+                </h2>
+                <p className="text-sm text-white/60">
+                  Choose from your previously created quizzes
+                </p>
+              </div>
+              
+              <div className="space-y-3 mb-6">
+                {existingQuizzes.length > 0 ? (
+                  existingQuizzes.map((quiz, index) => (
+                    <div key={quiz.id || index} className="border border-white/10 rounded-lg p-4 hover:border-dh-primary/50 transition-colors cursor-pointer group" onClick={() => selectQuiz(quiz.id)}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <span className="font-mono text-dh-primary font-semibold">
+                              {quiz.id}
+                            </span>
+                            <span className="rounded-full bg-dh-secondary/20 px-2 py-1 text-xs font-bold text-dh-secondary">
+                              {quiz.questionCount || 0} questions
+                            </span>
+                            {quiz.createdAt && (
+                              <span className="text-xs text-white/50">
+                                Created: {new Date(quiz.createdAt).toLocaleDateString()}
+                              </span>
+                            )}
+                          </div>
+                          {quiz.description && (
+                            <p className="text-sm text-white/70">{quiz.description}</p>
+                          )}
+                          {quiz.lastUsed && (
+                            <p className="text-xs text-white/50 mt-1">
+                              Last used: {new Date(quiz.lastUsed).toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+                        <div className="ml-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <NeonButton size="sm">
+                            Select Quiz
+                          </NeonButton>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8">
+                    <div className="text-4xl mb-4">📝</div>
+                    <p className="text-white/60 mb-2">No quizzes found</p>
+                    <p className="text-sm text-white/40">
+                      Create your first quiz by importing questions with a new Quiz ID
+                    </p>
+                  </div>
+                )}
+              </div>
+              
+              <div className="flex justify-between items-center pt-4 border-t border-white/10">
+                <div className="text-sm text-white/50">
+                  💡 Tip: You can also create a new quiz by entering a new Quiz ID manually
+                </div>
+                <NeonButton 
+                  onClick={() => setShowQuizSelector(false)}
+                  variant="secondary"
+                >
+                  Cancel
                 </NeonButton>
               </div>
             </div>

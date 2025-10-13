@@ -62,7 +62,8 @@ export function attachSocketHandlers(io) {
           questionText: s.current.questionText, 
           points: s.current.points, 
           roundId: s.current.roundId,
-          originalRoundId: s.current.originalRoundId
+          originalRoundId: s.current.originalRoundId,
+          answers: s.current.answers || []
         } : undefined 
       };
       
@@ -129,7 +130,8 @@ export function attachSocketHandlers(io) {
           points: q.points || 10, 
           roundId, 
           startMs: nowMs(),
-          originalRoundId: q.roundId // Keep original round from database
+          originalRoundId: q.roundId, // Keep original round from database
+          answers: Array.isArray(q.answers) ? q.answers : []
         };
         s.buzzes = [];
         s.buzzed = new Set();
@@ -140,7 +142,8 @@ export function attachSocketHandlers(io) {
           questionText, 
           points: q.points || 10, 
           roundId,
-          originalRoundId: q.roundId 
+          originalRoundId: q.roundId,
+          answers: Array.isArray(q.answers) ? q.answers : []
         };
         
 
@@ -177,8 +180,25 @@ export function attachSocketHandlers(io) {
         const p = s.players.get(playerId);
         if (!p) return ack?.({ ok: false, error: 'INVALID_PLAYER' });
         const pts = points ?? s.current.points ?? 0;
-        p.score = (p.score || 0) + (correct ? pts : 0);
-        await incrementScore(roomCode, playerId, correct ? pts : 0);
+        if (correct) {
+          p.score = (p.score || 0) + pts;
+          await incrementScore(roomCode, playerId, pts);
+        } else {
+          // Apply incorrect points if provided (can be negative or positive), default 0
+          const missDelta = Number.isFinite(pts) ? pts : 0;
+          if (missDelta) {
+            p.score = (p.score || 0) + missDelta;
+            await incrementScore(roomCode, playerId, missDelta);
+          }
+          // On incorrect, drop this player's first buzz from the queue (advance to next)
+          const idx = s.buzzes.findIndex(b => b.playerId === playerId);
+          if (idx >= 0) {
+            s.buzzes.splice(idx, 1);
+            // Re-number orders
+            s.buzzes = s.buzzes.map((b, i) => ({ ...b, order: i + 1 }));
+            io.to(roomCode).emit('buzz:update', { buzzes: s.buzzes });
+          }
+        }
         const players = Array.from(s.players.values()).map(({ id, name, score }) => ({ playerId: id, name, score }));
         io.to(roomCode).emit('scoreboard:update', { players });
         ack?.({ ok: true });

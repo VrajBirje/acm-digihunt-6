@@ -33,6 +33,9 @@ export default function AdminDashboard() {
   const [existingQuizzes, setExistingQuizzes] = useState([]);
   const [showQuizSelector, setShowQuizSelector] = useState(false);
   const [loadingQuizzes, setLoadingQuizzes] = useState(false);
+  const [awardTarget, setAwardTarget] = useState(null); // playerId to award for selected answer
+  const [incorrectPoints, setIncorrectPoints] = useState(-5); // points given for incorrect answers
+  const [awardedPlayerIds, setAwardedPlayerIds] = useState(new Set()); // track awarded players per round
 
   useEffect(() => {
     if (!socket) return;
@@ -42,8 +45,9 @@ export default function AdminDashboard() {
       setQuestion(q); 
       setRoundId(q.roundId); 
       setBuzzes([]); 
+      setAwardedPlayerIds(new Set());
     });
-    socket.on('question:cleared', () => { setQuestion(null); setRoundId(null); setBuzzes([]); });
+  socket.on('question:cleared', () => { setQuestion(null); setRoundId(null); setBuzzes([]); setAwardedPlayerIds(new Set()); });
     socket.on('scoreboard:update', ({ players }) => setPlayers(players));
     return () => {
       socket?.off('lobby:update');
@@ -192,6 +196,8 @@ export default function AdminDashboard() {
         const { snapshot } = ack;
         setPlayers(snapshot.players || []);
         setBuzzes(snapshot.buzzes || []);
+        // default award target to the first in queue if exists
+        setAwardTarget((snapshot.buzzes || [])[0]?.playerId || null);
         if (snapshot.question) {
           setQuestion(snapshot.question);
           setRoundId(snapshot.roundId);
@@ -207,6 +213,13 @@ export default function AdminDashboard() {
       joinBoard(roomCode);
     }
   }, [socket, roomCode, user]);
+
+  // Update default award target when buzz queue changes
+  useEffect(() => {
+    if (!awardTarget && buzzes.length > 0) {
+      setAwardTarget(buzzes[0].playerId);
+    }
+  }, [buzzes, awardTarget]);
 
   // Save room code to localStorage
   useEffect(() => {
@@ -324,8 +337,19 @@ export default function AdminDashboard() {
 
   const markAnswer = (playerId) => {
     if (!roomCode || !roundId) return alert('No active round');
+    if (awardedPlayerIds.has(playerId)) return;
     socket.emit('admin:markAnswer', { roomCode, playerId, correct: true }, (ack) => {
       if (!ack?.ok) alert(ack?.error || 'Mark failed');
+      else setAwardedPlayerIds(prev => new Set(prev).add(playerId));
+    });
+  };
+
+  const markIncorrect = (playerId) => {
+    if (!roomCode || !roundId) return alert('No active round');
+    if (awardedPlayerIds.has(playerId)) return;
+    socket.emit('admin:markAnswer', { roomCode, playerId, correct: false, points: Number(incorrectPoints) || 0 }, (ack) => {
+      if (!ack?.ok) alert(ack?.error || 'Mark failed');
+      else setAwardedPlayerIds(prev => new Set(prev).add(playerId));
     });
   };
 
@@ -581,7 +605,16 @@ export default function AdminDashboard() {
             <div className="dh-card p-6 lg:col-span-2">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="font-display text-xl uppercase tracking-wider">Question Control</h2>
-                <div className="flex gap-2">
+                <div className="flex gap-2 items-center">
+                  <div className="hidden sm:flex items-center gap-2 mr-3">
+                    <label className="text-xs text-white/60">Incorrect pts</label>
+                    <input
+                      type="number"
+                      value={incorrectPoints}
+                      onChange={(e) => setIncorrectPoints(e.target.value)}
+                      className="w-20 rounded border border-white/10 bg-black/40 px-2 py-1 text-sm"
+                    />
+                  </div>
                   {!question ? (
                     <>
                       <NeonButton onClick={startRandom} disabled={!roomCode} variant="primary">
@@ -625,6 +658,56 @@ export default function AdminDashboard() {
                       </span>
                     </div>
                     <p className="text-lg font-semibold text-white">{question.questionText}</p>
+
+                    {Array.isArray(question.answers) && question.answers.length > 0 && (
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="text-sm text-white/70 uppercase tracking-wide">Answers</h4>
+                          {buzzes.length > 0 && (
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-white/60">Award to:</span>
+                              <select
+                                className="bg-black/40 border border-white/10 rounded px-2 py-1 text-sm"
+                                value={awardTarget || ''}
+                                onChange={(e) => setAwardTarget(e.target.value || null)}
+                              >
+                                {buzzes.map(b => (
+                                  <option key={b.playerId} value={b.playerId}>{`#${b.order} ${b.name}`}</option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {question.answers.map((a, idx) => (
+                            <div key={idx} className="flex items-center justify-between rounded-md bg-black/30 border border-white/10 px-3 py-2">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-xs text-white/50">{idx + 1}.</span>
+                                <span className="text-white">{a.text}</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="rounded-full bg-dh-secondary/20 px-2 py-0.5 text-xs font-bold text-dh-secondary">{a.points} pts</span>
+                                <NeonButton 
+                                  size="xs"
+                                  onClick={() => {
+                                    const targetId = awardTarget || buzzes[0]?.playerId;
+                                    if (!targetId) return alert('No player has buzzed yet');
+                                    if (awardedPlayerIds.has(targetId)) return;
+                                    socket.emit('admin:markAnswer', { roomCode, playerId: targetId, correct: true, points: a.points }, (ack) => {
+                                      if (!ack?.ok) alert(ack?.error || 'Failed to award points');
+                                      else setAwardedPlayerIds(prev => new Set(prev).add(targetId));
+                                    });
+                                  }}
+                                  disabled={!buzzes.length || (awardTarget ? awardedPlayerIds.has(awardTarget) : awardedPlayerIds.has(buzzes[0]?.playerId))}
+                                >
+                                  Award
+                                </NeonButton>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     
                     {/* Debug panel - remove after testing
                     {process.env.NODE_ENV === 'development' && (
@@ -668,13 +751,24 @@ export default function AdminDashboard() {
                                 </span>
                               )}
                             </div>
-                            <NeonButton 
-                              onClick={() => markAnswer(b.playerId)} 
-                              size="sm"
-                              variant={index === 0 ? 'primary' : 'secondary'}
-                            >
-                              ✅ Award Points
-                            </NeonButton>
+                            <div className="flex gap-2">
+                              <NeonButton 
+                                onClick={() => markAnswer(b.playerId)} 
+                                size="sm"
+                                variant={index === 0 ? 'primary' : 'secondary'}
+                                disabled={awardedPlayerIds.has(b.playerId)}
+                              >
+                                ✅ Correct
+                              </NeonButton>
+                              <NeonButton 
+                                onClick={() => markIncorrect(b.playerId)} 
+                                size="sm"
+                                variant="danger"
+                                disabled={awardedPlayerIds.has(b.playerId)}
+                              >
+                                ❌ Incorrect
+                              </NeonButton>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -756,7 +850,7 @@ export default function AdminDashboard() {
               
               <form onSubmit={onUpload} className="rounded-md border border-white/10 bg-black/40 p-3">
                 <label className="mb-2 block text-sm text-white/70">Import New Questions</label>
-                <input name="file" type="file" accept=".csv,.xlsx,.xls" className="w-full text-sm mb-2" />
+                <input name="file" type="file" accept=".csv,.xlsx,.xls,.txt" className="w-full text-sm mb-2" />
                 <div className="text-right">
                   <NeonButton type="submit" disabled={uploadState.busy} size="sm">
                     {uploadState.busy ? 'Uploading…' : 'Upload'}

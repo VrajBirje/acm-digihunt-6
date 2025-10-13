@@ -13,8 +13,12 @@ html, body, #root {
 
 body {
   @apply bg-dh-bg text-white font-sans;
-  background-image: theme('backgroundImage.racingGrid');
-  background-size: theme('backgroundSize.grid');
+  /* Layer motorsport grid with a subtle red vignette */
+  background-image:
+    radial-gradient(1200px 600px at 70% -10%, rgba(220,0,0,0.15), transparent 60%),
+    radial-gradient(900px 500px at -10% 80%, rgba(255,107,0,0.10), transparent 60%),
+    theme('backgroundImage.racingGrid');
+  background-size: auto, auto, theme('backgroundSize.grid');
   background-attachment: fixed;
 }
 
@@ -24,14 +28,15 @@ body {
 
 .dh-gradient-header {
   @apply bg-gradient-to-r from-dh-primary to-dh-secondary text-white font-display tracking-wider uppercase;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.3);
 }
 
 .neon {
-  box-shadow: 0 0 10px rgba(255, 87, 34, 0.7), 0 0 20px rgba(255, 167, 38, 0.35);
+  box-shadow: 0 0 10px rgba(220, 0, 0, 0.75), 0 0 20px rgba(255, 107, 0, 0.35);
 }
 
 .neon:hover {
-  box-shadow: 0 0 15px rgba(255, 87, 34, 0.8), 0 0 30px rgba(255, 167, 38, 0.4);
+  box-shadow: 0 0 15px rgba(220, 0, 0, 0.85), 0 0 30px rgba(255, 107, 0, 0.45);
 }
 
 /* Mobile optimizations */
@@ -48,9 +53,21 @@ body {
 /* Smooth transitions for better UX */
 * {
   @apply transition-colors duration-200;
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform, filter;
 }
 
 /* Better focus states for accessibility */
 input:focus, button:focus {
   @apply ring-2 ring-dh-primary/50 ring-offset-2 ring-offset-dh-bg;
+}
+
+/* Smooth container fade-in */
+.page-enter {
+  opacity: 0.01;
+  transform: translateY(4px);
+}
+.page-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 200ms ease, transform 200ms ease;
 }

@@ -13,18 +13,19 @@ module.exports = {
         dh: {
           bg: '#0B0B0C',
           card: '#1C1C1E',
-          primary: '#FF5722',
-          secondary: '#FFA726',
+          // F1-inspired: Ferrari red + warm orange accent
+          primary: '#DC0000',
+          secondary: '#FF6B00',
         },
       },
       boxShadow: {
-        neon: '0 0 10px rgba(255, 87, 34, 0.7), 0 0 20px rgba(255, 167, 38, 0.35)',
+        neon: '0 0 10px rgba(220, 0, 0, 0.75), 0 0 20px rgba(255, 107, 0, 0.35)',
         card: '0 8px 20px rgba(0,0,0,0.35)',
       },
       keyframes: {
         fireFlicker: {
-          '0%, 100%': { filter: 'drop-shadow(0 0 6px rgba(255,87,34,0.6))' },
-          '50%': { filter: 'drop-shadow(0 0 12px rgba(255,167,38,0.9))' },
+          '0%, 100%': { filter: 'drop-shadow(0 0 6px rgba(220,0,0,0.7))' },
+          '50%': { filter: 'drop-shadow(0 0 12px rgba(255,107,0,0.95))' },
         },
         floatParticle: {
           '0%': { transform: 'translateY(0) translateX(0)' },

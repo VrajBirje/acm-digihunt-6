@@ -5,7 +5,7 @@ export default function NeonButton({
   size = 'md', 
   ...props 
 }) {
-  const baseClasses = 'neon rounded-full font-semibold transition hover:brightness-110 active:scale-95';
+  const baseClasses = 'neon rounded-full font-semibold transition hover:brightness-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed';
   
   const variants = {
     primary: 'bg-dh-primary text-white',

@@ -210,7 +210,7 @@ export default function PlayerBuzzer() {
                 <NeonButton
                   onClick={sendBuzz}
                   disabled={!canBuzz}
-                  className={`mx-auto block h-32 w-32 rounded-full text-2xl font-bold transition-all duration-300 ${
+                  className={`mx-auto block h-32 w-32 rounded-full text-2xl font-bold transition-all duration-300 relative z-10 ${
                     canBuzz 
                       ? 'bg-gradient-to-br from-dh-primary to-dh-secondary hover:scale-105 active:scale-95 animate-pulse' 
                       : 'bg-gray-600/50 cursor-not-allowed opacity-50'
@@ -219,7 +219,7 @@ export default function PlayerBuzzer() {
                   {canBuzz ? '🔥 BUZZ' : '⏳'}
                 </NeonButton>
                 {canBuzz && (
-                  <div className="absolute -inset-4 rounded-full bg-gradient-to-r from-dh-primary/20 to-dh-secondary/20 blur-xl"></div>
+                  <div className="pointer-events-none absolute -inset-4 -z-10 rounded-full bg-gradient-to-r from-dh-primary/20 to-dh-secondary/20 blur-xl"></div>
                 )}
               </div>
               <div className="mt-6 space-y-2">

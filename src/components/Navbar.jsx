@@ -7,7 +7,7 @@ export default function Navbar({ roomCode }) {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-black/40 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link to="/" className="flex items-center gap-2">
-          <span className="text-xl font-display uppercase tracking-widest text-dh-secondary drop-shadow">DigiHunt</span>
+          <span className="text-xl font-display uppercase tracking-widest bg-gradient-to-r from-dh-primary to-dh-secondary bg-clip-text text-transparent drop-shadow">DigiHunt</span>
           <span className="hidden text-sm font-display uppercase tracking-widest text-dh-primary sm:inline">Racing</span>
         </Link>
 

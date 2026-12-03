@@ -1,0 +1,33 @@
+// Application constants
+export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const DEFAULT_ROOM_CODE_LENGTH = 6;
+export const DEFAULT_POINTS = 10;
+export const MAX_PLAYERS = 50; // Maximum players per session
+export const NAME_VALIDATION_REGEX = /^[A-Za-z0-9]([A-Za-z0-9 ]*[A-Za-z0-9])?$/;
+
+// Error messages
+export const ERRORS = {
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  SESSION_NOT_FOUND: 'SESSION_NOT_FOUND',
+  ROOM_NOT_FOUND: 'ROOM_NOT_FOUND',
+  SESSION_ENDED: 'SESSION_ENDED',
+  INVALID_NAME: 'INVALID_NAME',
+  NAME_TAKEN: 'NAME_TAKEN',
+  SESSION_FULL: 'SESSION_FULL',
+  POOL_EMPTY: 'POOL_EMPTY',
+  ROUND_NOT_ACTIVE: 'ROUND_NOT_ACTIVE',
+  ROUND_MISMATCH: 'ROUND_MISMATCH',
+  ALREADY_BUZZED: 'ALREADY_BUZZED',
+  INVALID_PLAYER: 'INVALID_PLAYER',
+  INVALID_QUESTION_TEXT: 'INVALID_QUESTION_TEXT'
+};
+// Socket events
+export const SOCKET_EVENTS = {
+  QUESTION_STARTED: 'question:started',
+  QUESTION_CLEARED: 'question:cleared',
+  BUZZ_UPDATE: 'buzz:update',
+  LOBBY_UPDATE: 'lobby:update',
+  SCOREBOARD_UPDATE: 'scoreboard:update',
+  ROUND_ENDED: 'round:ended',
+  SESSION_ENDED: 'session:ended'
+};

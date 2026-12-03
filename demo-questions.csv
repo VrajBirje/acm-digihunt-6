@@ -1,0 +1,16 @@
+questionId,questionText,points,roundId
+1,"What is the capital of France?",10,round1
+2,"Which programming language is known as the 'language of the web'?",15,round1
+3,"What does CPU stand for?",10,round1
+4,"In which year was JavaScript created?",20,round1
+5,"What is the largest planet in our solar system?",10,round2
+6,"Who developed the React JavaScript library?",15,round2
+7,"What does HTML stand for?",10,round2
+8,"Which company created the Android operating system?",15,round2
+9,"What is the time complexity of binary search?",25,round3
+10,"In networking, what does DNS stand for?",20,round3
+11,"Which data structure uses LIFO (Last In, First Out) principle?",15,round3
+12,"What is the default port number for HTTP?",20,round3
+13,"Who is known as the father of computer science?",25,bonus
+14,"What does API stand for in software development?",15,bonus
+15,"Which algorithm is used for finding the shortest path in a graph?",30,bonus
